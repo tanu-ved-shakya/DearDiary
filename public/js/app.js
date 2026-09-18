@@ -1,12 +1,14 @@
 // INIT
-window.addEventListener('DOMContentLoaded', () => {
+//frontend controller file:controls the behavior of your website—initializing the app,
+//  detecting the current page, setting up event listeners, updating the UI, and coordinating with api.js
+window.addEventListener('DOMContentLoaded', () => {             //waits until every HTML element exists.
     initializeApp();
     setupEventListeners();
 
     // Page-specific setup
-    if (document.getElementById('musicList')) loadMusicList();
+    // if (document.getElementById('musicList')) loadMusicList();
     if (document.getElementById('calmQuote')) getNewQuote();
-    if (document.getElementById('audioPlayer')) initializeAudioPlayer();
+    // if (document.getElementById('audioPlayer')) initializeAudioPlayer();
     if (document.getElementById('gratitudeList')) loadGratitudes();
     if (document.getElementById('profileGreeting')) loadProfileData();
 
@@ -16,7 +18,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-function initializeApp() {
+function initializeApp() {  //It answers three questions: Which page am I on?Is someone logged in?What should the UI look like
     // Detect page
     appState.currentPage =
         document.getElementById('authPage') ? 'auth' :
@@ -35,7 +37,7 @@ function initializeApp() {
         updateUIForLoggedOutUser();
     }
 
-    if (typeof updateJournalDate === 'function') {
+    if (typeof updateJournalDate === 'function') { //if on diary page update the date in the journal header
         updateJournalDate();
     }
 
