@@ -4,7 +4,6 @@ A web journaling platform that gives people a space to reflect, anywhere, with a
 
 [Live Demo](#) &nbsp;|&nbsp; [Screenshots](#screenshots) &nbsp;|&nbsp; [Tech Stack](#tech-stack) &nbsp;|&nbsp; [Getting Started](#getting-started)
 
-> Replace the Live Demo link above with your deployed URL once it's live.
 
 ---
 
@@ -47,7 +46,12 @@ The platform is accessible from any device with a browser, so reflection isn't t
 
 ## Screenshots
 
-> Add 2–4 screenshots or a short GIF here showing the Let It Out journaling interface, the chat assistant, and the Find Calm section (breathing exercise, affirmations, gratitude journal). This is usually what recruiters look at first, so don't skip it.
+<img width="572" height="267" alt="image" src="https://github.com/user-attachments/assets/f42b7031-311e-4985-9955-8ee902946856" />
+<img width="688" height="586" alt="image" src="https://github.com/user-attachments/assets/a0cfaab6-a81d-4201-b33b-82f71ab9a5b4" />
+<img width="725" height="355" alt="image" src="https://github.com/user-attachments/assets/432beda0-696c-4e9c-8410-9b84ebc29303" />
+<img width="191" height="317" alt="image" src="https://github.com/user-attachments/assets/4118791b-664a-48fe-82bb-0beeae53c929" />
+
+
 
 ---
 
