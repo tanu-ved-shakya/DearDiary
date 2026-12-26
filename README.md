@@ -10,7 +10,7 @@
 
 ## Live Demo
 
-**Live application:** Not deployed yet. Add the public deployment URL here when one is available.
+**Live application:** [deardiary](#https://deardiary-j9rz.onrender.com/)
 
 No demo video or application screenshots are currently included in the repository. To add a YouTube demo, replace the text above with a link to the video. To add a GIF or screenshots, save the real media under `public/assets/images/` and embed it below using its exact filename, for example:
 
