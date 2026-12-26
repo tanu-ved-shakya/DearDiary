@@ -6,6 +6,15 @@ const path = require('path');
 
 const app = express();
 
+// Trust first reverse proxy (e.g. Render) so rate limiting uses the real client IP
+app.set('trust proxy', 1);
+
+app.get('/health', (req, res) => {
+    res.status(200).json({
+        status: 'ok'
+    });
+});
+
 // Middleware
 app.use(cors());
 

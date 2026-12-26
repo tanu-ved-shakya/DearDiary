@@ -5,3 +5,5 @@ data.json
 *.log
 dist/
 build/
+.env.*
+!.env.example

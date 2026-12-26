@@ -1,12 +1,11 @@
 const mongoose = require('mongoose');
 const app = require('./app');
-
-require('./src/config/redis');
+const { isRedisEnabled, closeRedisConnection } = require('./src/config/redis');
+const { closeEmotionQueue } = require('./src/queues/emotionQueue');
 
 const {
     PORT,
-    MONGO_URI,
-    GEMINI_API_KEY
+    MONGO_URI
 } = require('./src/config/env');
 
 const connectDB = async () => {
@@ -60,9 +59,9 @@ const connectDB = async () => {
 const startServer = async () => {
     await connectDB();
 
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
         console.log(
-            `🚀 Server running on http://localhost:${PORT}`
+            `🚀 Server running on http://0.0.0.0:${PORT}`
         );
 
         console.log(
@@ -71,16 +70,26 @@ const startServer = async () => {
             }`
         );
 
-        if (!process.env.GEMINI_API_KEY) {
-            console.warn(
-                '⚠️ GEMINI_API_KEY not found in .env file.'
-            );
+        if (isRedisEnabled()) {
+            console.log('🔌 Redis enabled (cache & BullMQ queue active)');
         } else {
-            console.log(
-                '✅ GEMINI_API_KEY found and loaded.'
-            );
+            console.log('ℹ️ Redis disabled (REDIS_ENABLED !== "true"); running without cache/queue');
         }
     });
+
+    const shutdown = async (signal) => {
+        console.log(`\n${signal} received. Shutting down gracefully...`);
+
+        server.close(async () => {
+            await closeEmotionQueue();
+            await closeRedisConnection();
+            await mongoose.disconnect();
+            process.exit(0);
+        });
+    };
+
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    process.once('SIGINT', () => shutdown('SIGINT'));
 };
 
 startServer();

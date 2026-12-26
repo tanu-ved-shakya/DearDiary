@@ -1,17 +1,53 @@
 const { Queue } = require('bullmq');
-const redisConnection = require('../config/redis');
+const { isRedisEnabled, getRedisConnection } = require('../config/redis');
 
-const emotionQueue = new Queue('emotion-analysis', {
-    connection: redisConnection,
-    defaultJobOptions: {
-        attempts: 3,
-        backoff: {
-            type: 'exponential',
-            delay: 2000
-        },
-        removeOnComplete: 100,
-        removeOnFail: 100
+let emotionQueue = null;
+
+const getEmotionQueue = () => {
+    if (!isRedisEnabled()) {
+        return null;
     }
-});
 
-module.exports = emotionQueue;
+    const redisConnection = getRedisConnection();
+
+    if (!redisConnection) {
+        return null;
+    }
+
+    if (!emotionQueue) {
+        emotionQueue = new Queue('emotion-analysis', {
+            connection: redisConnection,
+            defaultJobOptions: {
+                attempts: 3,
+                backoff: {
+                    type: 'exponential',
+                    delay: 2000
+                },
+                removeOnComplete: 100,
+                removeOnFail: 100
+            }
+        });
+    }
+
+    return emotionQueue;
+};
+
+const closeEmotionQueue = async () => {
+    if (!emotionQueue) {
+        return;
+    }
+
+    const queue = emotionQueue;
+    emotionQueue = null;
+
+    try {
+        await queue.close();
+    } catch (err) {
+        // Ignore close errors during shutdown
+    }
+};
+
+module.exports = {
+    getEmotionQueue,
+    closeEmotionQueue
+};

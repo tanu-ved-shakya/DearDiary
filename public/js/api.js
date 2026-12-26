@@ -73,10 +73,14 @@ const api = {
             body: JSON.stringify({ content, mood })
         });
 
-        if (response.ok) {
-            return await response.json();
-        }
-        throw new Error('Failed to create entry');
+        const data = await response.json();
+        if (response.ok) return data;
+
+        throw new Error(
+            data.errors?.join(', ') ||
+            data.msg ||
+            'Failed to create entry'
+        );
     },
 
     updateEntry: async (id, content, mood) => {
@@ -92,10 +96,14 @@ const api = {
             body: JSON.stringify({ content, mood })
         });
 
-        if (response.ok) {
-            return await response.json();
-        }
-        throw new Error('Failed to update entry');
+        const data = await response.json();
+        if (response.ok) return data;
+
+        throw new Error(
+            data.errors?.join(', ') ||
+            data.msg ||
+            'Failed to update entry'
+        );
     },
 
     deleteEntry: async (id) => {
@@ -148,10 +156,14 @@ const api = {
             body: JSON.stringify(diaryData)
         });
 
-        if (response.ok) {
-            return await response.json();
-        }
-        throw new Error('Failed to create diary collection');
+        const data = await response.json();
+        if (response.ok) return data;
+
+        throw new Error(
+            data.errors?.join(', ') ||
+            data.msg ||
+            'Failed to create diary collection'
+        );
     },
 
     deleteDiary: async (id) => {

@@ -500,11 +500,14 @@ async function loadDiaryEntries() {
 
     let entries = [];
     try {
-        entries = await api.getEntries();
+        var response = await api.getEntries();
+        entries = Array.isArray(response)
+            ? response
+            : (response.entries || []);
         window.currentEntries = entries;
     } catch (e) {
         console.error('Failed to load entries', e);
-        showToast('Unable to fetch entries', 'error');
+        showToast('Unable to fetch entries: ' + e.message, 'error');
         return;
     }
 
@@ -1443,6 +1446,5 @@ window.insertRecording = insertRecording;
 window.loadSavedDiaries = loadSavedDiaries;
 window.deleteSavedDiary = deleteSavedDiary;
 window.openSavedDiaryById = openSavedDiaryById;
-
 
 

@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+npm-debug.log*
+*.log
+scratch
+testReports
+WebsiteTests
+Dockerfile
+.dockerignore
+README.md
+DEPLOYMENT.md

@@ -1,50 +1,75 @@
 # DearDiary
 
-A web journaling platform that gives people a space to reflect, anywhere, with an AI chat companion to help them start.
+> A calm, browser-based space to write, revisit, and reflect on your thoughts—with an optional AI companion to help you get started.
 
-[Live Demo](#) &nbsp;|&nbsp; [Screenshots](#screenshots) &nbsp;|&nbsp; [Tech Stack](#tech-stack) &nbsp;|&nbsp; [Getting Started](#getting-started)
+[![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Gemini](https://img.shields.io/badge/AI-Gemini-8E75B2)](https://ai.google.dev/)
+[![License](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
 
+## Live Demo
 
----
+**Live application:** Not deployed yet. Add the public deployment URL here when one is available.
+
+No demo video or application screenshots are currently included in the repository. To add a YouTube demo, replace the text above with a link to the video. To add a GIF or screenshots, save the real media under `public/assets/images/` and embed it below using its exact filename, for example:
+
+```markdown
+![Diary editor](public/assets/images/<actual-screenshot-filename>.png)
+```
+
+## Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture and Workflow](#architecture-and-workflow)
+- [Project Structure](#project-structure)
+- [Installation and Setup](#installation-and-setup)
+- [Running the Project](#running-the-project)
+- [Usage Guide](#usage-guide)
+- [Screenshots](#screenshots)
+- [Testing](#testing)
+- [Future Enhancements](#future-enhancements)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author and Contact](#author-and-contact)
 
 ## Overview
 
-Most people don't journal consistently. The moments they need to reflect the most — when they're overwhelmed, anxious, or just stuck in their head — are exactly the moments they're least likely to sit down and write.
+DearDiary is a journaling web application for capturing personal entries and returning to them later. Its “Let it Out” workspace combines a formatted editor, entry search, and a book-style diary reader. A Gemini-powered chat companion can help users find a starting point, while “Find Calm” offers a breathing visual, affirmations, and a gratitude list.
 
-DearDiary removes that friction. It's a web-based journaling platform where users can write entries in Let It Out, talk to a built-in AI chat assistant when they don't know where to start, and revisit their thoughts through search and auto-generated diary compilations. It also includes Find Calm, a guided space with a breathing exercise, daily affirmations, and a gratitude journal, for moments when someone needs to settle down before or instead of writing.
-
-The platform is accessible from any device with a browser, so reflection isn't tied to a specific app, journal, or place.
-
----
+The application pairs a static HTML/CSS/JavaScript frontend with an Express API, MongoDB persistence, and Redis-backed entry caching and background emotion analysis. The frontend and API are served by the same Node.js application.
 
 ## Features
 
-- **Authentication** — secure signup/login with JWT-based session handling
-- **Let It Out (Diary Entries)** — create, edit, delete, and organize journal entries
-- **AI Chat Assistant** — powered by the Gemini API, helps users reflect when they don't know what to write
-- **Search** — quickly find past entries
-- **Diary Compilation** — automatically compiles entries into a readable, book-like format
-- **Voice & Audio Support** — record and attach voice notes alongside written entries
-- **Find Calm** — a guided wellness space featuring a breathing exercise, daily affirmations, and a gratitude journal
-- **Access Anywhere** — fully web-based, no installation needed
-
----
+- **Accounts and sign-in:** Register and log in with passwords hashed using bcryptjs and JWT-based API authentication.
+- **Journal entries:** Create, edit, browse, and delete entries. Entry content supports formatting, emojis, and image uploads in the editor.
+- **Search and reflection:** Filter the entries currently loaded in the browser by entry text, date, and generated emotion tags.
+- **Diary collections:** Choose a name, date range, and cover color to create a saved collection, then read the matching entries in a page-turning book view.
+- **AI companion:** Send a conversation to the Gemini API for short, supportive responses.
+- **Emotion tags:** New or changed entries can be analyzed asynchronously by a BullMQ worker; generated tags are saved on the entry.
+- **Find Calm:** Use the breathing visual, rotate through built-in affirmations, and keep a gratitude list in the browser.
+- **Writing tools:** The editor includes text formatting, emoji selection, image resizing/alignment, browser speech-to-text where supported, and audio/video recording controls.
+- **Profile preferences:** The profile page supports editing display preferences and a profile image in local browser storage; these changes are not persisted to the server.
+- **Operational endpoints:** `/health` returns a simple service status response for deployment health checks.
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | HTML, CSS, JavaScript |
-| Backend | Node.js, Express.js |
-| Database | MongoDB Atlas |
-| AI / Chat | Gemini API |
-| Auth | JWT (JSON Web Tokens) |
-| Testing | Selenium WebDriver, TestNG, Maven |
-| Architecture | Monolithic |
+| Area | Technologies |
+| --- | --- |
+| Frontend | HTML, CSS, browser JavaScript |
+| Backend | Node.js 22, Express 5 |
+| Database | MongoDB, Mongoose |
+| Cache and background jobs | Redis, ioredis, BullMQ |
+| AI | Google Gemini API (`@google/generative-ai`) |
+| Authentication and validation | JSON Web Token, bcryptjs, Joi, express-rate-limit |
+| Testing project | Selenium WebDriver, TestNG, Maven |
+| Delivery and operations | Docker, GitHub Actions |
 
----
+## Architecture and Workflow
 
-## Screenshots
+The browser loads static pages from Express and calls JSON API routes on the same origin. Journal entries and diary collection metadata are persisted in MongoDB. Redis is used for paginated-entry caching and as the BullMQ queue for asynchronous emotion analysis.
 
 <img width="572" height="267" alt="image" src="https://github.com/user-attachments/assets/f42b7031-311e-4985-9955-8ee902946856" />
 <img width="688" height="586" alt="image" src="https://github.com/user-attachments/assets/a0cfaab6-a81d-4201-b33b-82f71ab9a5b4" />
@@ -52,99 +77,187 @@ The platform is accessible from any device with a browser, so reflection isn't t
 <img width="191" height="317" alt="image" src="https://github.com/user-attachments/assets/4118791b-664a-48fe-82bb-0beeae53c929" />
 
 
+```mermaid
+flowchart LR
+    Browser["Browser UI<br/>HTML, CSS, JavaScript"]
+    Express["Express application<br/>static pages + API routes"]
+    API["Controllers, validation,<br/>authentication, services"]
+    Mongo[("MongoDB<br/>users, entries, diaries")]
+    Redis[("Redis<br/>entry cache + BullMQ queue")]
+    Worker["Emotion worker"]
+    Gemini["Google Gemini API"]
+    Local["Browser localStorage<br/>gratitude + profile preferences"]
 
----
+    Browser -->|Pages and REST requests| Express
+    Express --> API
+    API -->|Read/write| Mongo
+    API -->|Cache reads and invalidation| Redis
+    API -->|Queue entry analysis| Redis
+    Redis -->|emotion-analysis jobs| Worker
+    Worker -->|Generate tags| Gemini
+    Worker -->|Save tags| Mongo
+    API -->|Companion chat| Gemini
+    Browser -->|Local-only preferences and gratitude| Local
+```
 
-## Getting Started
+Entry creation persists the entry first and then queues emotion analysis. The worker processes queued jobs and writes the tags back to MongoDB. Entry reads use Redis cache where available and fall back to MongoDB. The chat companion sends its conversation to the backend, which requests a response from Gemini.
+
+## Project Structure
+
+```text
+.
+├── app.js                       # Express app, static files, API mounts, /health
+├── server.js                    # MongoDB connection and web-server startup
+├── package.json                 # npm scripts and runtime dependencies
+├── .env.example                 # Environment-variable template
+├── Dockerfile                   # Container image for web and worker commands
+├── DEPLOYMENT.md                # Render deployment instructions
+├── .github/workflows/ci.yml     # Install dependencies and build the Docker image
+├── models/                      # Mongoose User, Entry, and Diary models
+├── routes/                      # Mounted authentication, entry, AI, and diary APIs
+├── src/
+│   ├── config/                  # Environment, Redis, and entry-cache configuration
+│   ├── controllers/             # HTTP request handlers
+│   ├── middleware/              # JWT authentication, validation, and rate limits
+│   ├── queues/                  # BullMQ emotion-analysis queue
+│   ├── repositories/            # MongoDB data access
+│   ├── services/                # Authentication, diary, entry, and Gemini logic
+│   ├── validators/              # Joi request schemas
+│   └── workers/                 # Background emotion-analysis worker
+├── public/
+│   ├── assets/images/           # Logo and image assets
+│   ├── css/                     # Application styles
+│   ├── js/                      # Frontend state, API, and page behavior
+│   └── *.html                   # Home, auth, diary, calm, profile, contact pages
+└── WebsiteTests/                # Separate Selenium/TestNG browser test project
+```
+
+## Installation and Setup
 
 ### Prerequisites
-- Node.js installed on your machine
-- MongoDB, either installed locally or a [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) connection string
 
-### 1. Install Dependencies
+- Node.js 22 and npm
+- MongoDB locally or a MongoDB Atlas connection string
+- Redis for entry caching and background emotion-analysis jobs
+- A Google Gemini API key for the companion and emotion analysis
+- Java and Maven only if you intend to run the separate Selenium suite
 
-Clone the repository, then install dependencies from inside the project folder:
-
-```bash
-git clone https://github.com/<your-username>/deardiary.git
-cd deardiary
-npm install
-```
-
-### 2. Configure Environment Variables
-
-1. Find the file named `.env.example`.
-2. Make a copy of it and rename the copy to `.env`.
-3. Open `.env` and fill in the values:
-
-```env
-MONGO_URI=mongodb://127.0.0.1:27017/deardiary   # or your MongoDB Atlas connection string
-JWT_SECRET=any_random_long_string
-GEMINI_API_KEY=your_gemini_api_key
-```
-
-Get a free Gemini API key from [Google AI Studio](https://aistudio.google.com/). It's required for the chat companion and auto-tagging to work.
-
-### 3. Run the Project
-
-For development, with auto-restart on file changes:
+### 1. Clone and install
 
 ```bash
-npm run dev
+git clone https://github.com/tanu-ved-shakya/DearDiary.git
+cd DearDiary
+npm ci
 ```
 
-For a production-style run:
+### 2. Configure environment variables
+
+Create a local `.env` file from the checked-in template:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS or Linux, use `cp .env.example .env`. Then edit `.env` with your own local service addresses and credentials. Do not commit `.env` or paste real secrets into documentation.
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `PORT` | No | HTTP port; defaults to `5000`. |
+| `MONGO_URI` | Yes | MongoDB connection string. |
+| `JWT_SECRET` | Yes | Secret used to sign authentication tokens. |
+| `GEMINI_API_KEY` | Yes | Google Gemini API key. |
+| `REDIS_URL` | No | Redis connection URL; use for hosted Redis. |
+| `REDIS_HOST` | No | Redis host when `REDIS_URL` is empty; defaults to `127.0.0.1`. |
+| `REDIS_PORT` | No | Redis port when `REDIS_URL` is empty; defaults to `6379`. |
+| `REDIS_USERNAME` | No | Optional Redis username. |
+| `REDIS_PASSWORD` | No | Optional Redis password. |
+| `REDIS_TLS` | No | Set to `true` to enable TLS when the URL is not already `rediss://`. |
+
+For local development, set `MONGO_URI` to a local database such as `mongodb://127.0.0.1:27017/deardiary`, start MongoDB, and add your Gemini API key from [Google AI Studio](https://aistudio.google.com/). You can leave the Redis defaults as-is if Redis is not installed; entry reads and writes continue through MongoDB, while caching and emotion-analysis jobs are skipped.
+
+## Running the Project
+
+Start the web application from the repository root:
 
 ```bash
 npm start
 ```
 
-### 4. View the App
+This runs `node server.js`. The `npm run dev` script uses `nodemon`, which is not declared in the project's dependencies; use it only if you have installed `nodemon` separately.
 
-Once the terminal shows `Server running on http://localhost:5000`, open that address in your browser.
+To process emotion-analysis jobs, start the worker in a second terminal from the repository root:
 
----
+```bash
+npm run worker
+```
 
-## Troubleshooting
+The server serves the application at [http://localhost:5000](http://localhost:5000) by default. Check [http://localhost:5000/health](http://localhost:5000/health) for the service status.
 
-**AI chat companion not working:**
-1. Double-check that `GEMINI_API_KEY` in your `.env` file is correct.
-2. Restart the server after saving changes to `.env`.
-3. Check the terminal for an `AI Chat Error` message.
+The web server requires MongoDB and the configured Gemini API key. Redis is optional for entry operations. To enable background emotion analysis, start Redis and run the worker with MongoDB, Redis, and Gemini configured. The worker is a separate process; starting `npm start` alone does not run it. For Docker and Render instructions, see [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-**MongoDB connection errors:**
-- Make sure MongoDB is installed and running.
-- On Windows, start it by running `mongod` in a terminal, or by ensuring the MongoDB service is running in Task Manager.
+## Usage Guide
 
----
+1. Open the local application and choose **Login / Sign Up** to create an account or sign in.
+2. Go to **Let it Out** and write in the editor. Use the toolbar for formatting, emojis, images, or supported voice and recording controls.
+3. Save the entry. When the worker is running, emotion tags are added after background analysis completes.
+4. Open the entries view to read, edit, delete, or search loaded entries.
+5. Use the compile tab to choose a title and date range, preview matching entries, and create a book-style collection.
+6. Visit **Find Calm** to view affirmations and add gratitudes. Gratitude entries are stored in the current browser's local storage.
+7. Open the companion chat to ask for a short reflection prompt or supportive response.
+
+## Screenshots
+
+There are no application screenshots or demo recordings in the repository at this time. The existing logo is available at [public/assets/images/logo.png](./public/assets/images/logo.png), but it is not an application screenshot.
+
+To add a gallery, capture genuine application screens (for example, the editor, entry list, diary reader, and Find Calm page), place those image files in `public/assets/images/`, and add Markdown image references using the exact saved filenames:
+
+```markdown
+![Journal editor](public/assets/images/<actual-editor-screenshot>.png)
+![Find Calm page](public/assets/images/<actual-calm-screenshot>.png)
+```
+
+For a GIF, place the recorded GIF in the same assets folder and embed it with `![DearDiary demo](public/assets/images/<actual-demo-file>.gif)`. For a hosted video, link to the actual YouTube video URL.
 
 ## Testing
 
-Core user flows (authentication, entry creation, search, and the Find Calm section) were tested using Selenium WebDriver with TestNG, built and run through Eclipse with Maven. Test runs generate TestNG XSLT reports and Extent-style emailable reports summarizing pass/fail results across the automated suite.
+The browser automation suite is separate from the npm application and lives in `WebsiteTests/`. It uses Maven, TestNG, Selenium, Chrome, and ChromeDriver. Start the application at `http://localhost:5000` before running it:
 
----
+```bash
+cd WebsiteTests
+mvn test
+```
 
-## What I Built (Solo Project)
+The root `npm test` command is currently a placeholder and exits with an error; it is not an application test runner. The repository's GitHub Actions workflow installs npm dependencies and builds the Docker image.
 
-DearDiary was designed and built end-to-end by me — from database schema and API design to frontend UI and AI integration. I used AI tools throughout development to accelerate implementation, while owning the architecture, feature decisions, and integration work myself.
+## Future Enhancements
 
-**Some of the harder problems I worked through:**
-- Getting the Gemini API to give context-aware, genuinely helpful responses inside a journaling setting, rather than generic chatbot replies
-- Designing MongoDB schemas that support both individual entries and the auto-generated compilations built from them
-- Building secure JWT-based auth from scratch
-- Getting voice and audio recording/playback working reliably in the browser
+These are ideas for future work, not features currently implemented:
 
----
+- Persist profile settings and profile images through authenticated API endpoints.
+- Store gratitude entries in the account so they can be accessed across browsers.
+- Add server-side search and pagination controls to the entry browser.
+- Add an installable/offline-capable PWA experience.
+- Evaluate end-to-end encryption for journal content and define a secure key-recovery approach.
 
-## Future Improvements
+## Contributing
 
-- Mood tracking and analytics dashboard
-- Offline support / PWA capability
-- End-to-end entry encryption
+Contributions are welcome:
 
----
+1. Open an issue describing the proposed change or bug.
+2. Fork the repository and create a focused feature branch.
+3. Keep changes scoped, avoid committing secrets or local `.env` files, and update relevant documentation.
+4. Run the relevant checks available for your change.
+5. Submit a pull request with a concise summary and verification notes.
 
-## Author
+## License
 
-**[Your Name]**
-[LinkedIn](#) • [GitHub](#) • [Portfolio](#)
+`package.json` declares the project license as **ISC**. A standalone `LICENSE` file is not currently present; add one if you want the license terms included directly in the repository.
+
+## Author and Contact
+
+**Tanu Ved Shakya** — creator of DearDiary.
+
+- GitHub: [tanu-ved-shakya](https://github.com/tanu-ved-shakya)
+- Repository: [tanu-ved-shakya/DearDiary](https://github.com/tanu-ved-shakya/DearDiary)
+- LinkedIn: [tanu-ved-shakya](https://www.linkedin.com/in/tanu-ved-shakya-/)
+- Email: [tanuvedshakya04@gmail.com](mailto:tanuvedshakya04@gmail.com)

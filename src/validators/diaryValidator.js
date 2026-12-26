@@ -16,13 +16,19 @@ const createDiarySchema = Joi.object({
 
     startDate: Joi.date()
         .iso()
-        .optional()
-        .allow(null),
+        .required()
+        .messages({
+            'any.required': 'Start date is required',
+            'date.format': 'Start date must be a valid ISO date'
+        }),
 
     endDate: Joi.date()
         .iso()
-        .optional()
-        .allow(null),
+        .required()
+        .messages({
+            'any.required': 'End date is required',
+            'date.format': 'End date must be a valid ISO date'
+        }),
 
     color: Joi.string()
         .trim()

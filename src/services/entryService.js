@@ -1,6 +1,7 @@
 
 const entryRepository = require('../repositories/entryRepository');
-const emotionQueue = require('../queues/emotionQueue');
+const { getEmotionQueue } = require('../queues/emotionQueue');
+const { isRedisEnabled, getRedisConnection } = require('../config/redis');
 
 const {
     getCachedEntries,
@@ -8,6 +9,42 @@ const {
     invalidateEntriesCache
 } = require('../config/cache');
 
+const queueEmotionAnalysis = (entryId, content) => {
+    if (!isRedisEnabled()) {
+        return;
+    }
+
+    const redisConnection = getRedisConnection();
+    const emotionQueue = getEmotionQueue();
+
+    if (!redisConnection || !emotionQueue || redisConnection.status !== 'ready') {
+        console.warn(
+            `⚠️ Redis unavailable; emotion analysis skipped for entry: ${entryId}`
+        );
+        return;
+    }
+
+    try {
+        void emotionQueue.add('analyze-entry', {
+            entryId: entryId.toString(),
+            content
+        }).then(() => {
+            console.log(
+                `📨 Emotion analysis job queued for entry: ${entryId}`
+            );
+        }).catch((err) => {
+            console.error(
+                `⚠️ Emotion analysis queue unavailable for ${entryId}:`,
+                err.message
+            );
+        });
+    } catch (err) {
+        console.error(
+            `⚠️ Emotion analysis queue unavailable for ${entryId}:`,
+            err.message
+        );
+    }
+};
 
 // CREATE ENTRY
 const createEntry = async (userId, entryData) => {
@@ -22,17 +59,10 @@ const createEntry = async (userId, entryData) => {
     });
 
     // Invalidate old cached entries
-    await invalidateEntriesCache(userId);
+    invalidateEntriesCache(userId);
 
-    // Queue emotion analysis in background
-    await emotionQueue.add('analyze-entry', {
-        entryId: entry._id.toString(),
-        content: entry.content
-    });
-
-    console.log(
-        `📨 Emotion analysis job queued for entry: ${entry._id}`
-    );
+    // Emotion analysis is supplementary and must not delay saving an entry.
+    queueEmotionAnalysis(entry._id, entry.content);
 
     return entry;
 };
@@ -45,23 +75,25 @@ const getEntries = async (userId, page = 1, limit = 20) => {
 
     const skip = (page - 1) * limit;
 
-    const cachedData = await getCachedEntries(
-        userId,
-        page,
-        limit
-    );
-
-    if (cachedData) {
-        console.log(
-            `⚡ Cache HIT: user=${userId}, page=${page}`
+    if (isRedisEnabled()) {
+        const cachedData = await getCachedEntries(
+            userId,
+            page,
+            limit
         );
 
-        return cachedData;
-    }
+        if (cachedData) {
+            console.log(
+                `⚡ Cache HIT: user=${userId}, page=${page}`
+            );
 
-    console.log(
-        `🐢 Cache MISS: user=${userId}, page=${page}`
-    );
+            return cachedData;
+        }
+
+        console.log(
+            `🐢 Cache MISS: user=${userId}, page=${page}`
+        );
+    }
 
     const [entries, totalEntries] = await Promise.all([
         entryRepository.findByUserPaginated(
@@ -95,7 +127,7 @@ const getEntries = async (userId, page = 1, limit = 20) => {
         }
     };
 
-    await cacheEntries(
+    cacheEntries(
         userId,
         page,
         limit,
@@ -128,7 +160,7 @@ const updateEntry = async (entryId, userId, entryData) => {
 
     const { content, mood } = entryData;
 
-    let emotionJobQueued = false;
+    let shouldAnalyzeEmotion = false;
 
     // Content changed → re-analyze emotions
     if (content !== undefined && content !== entry.content) {
@@ -136,13 +168,7 @@ const updateEntry = async (entryId, userId, entryData) => {
 
         // Existing tags are no longer valid
         entry.emotionTags = [];
-
-        await emotionQueue.add('analyze-entry', {
-            entryId: entry._id.toString(),
-            content: content
-        });
-
-        emotionJobQueued = true;
+        shouldAnalyzeEmotion = true;
     }
 
     // Allow mood to be cleared
@@ -155,12 +181,10 @@ const updateEntry = async (entryId, userId, entryData) => {
     const updatedEntry = await entryRepository.save(entry);
 
     // Entry changed → invalidate cached entries
-    await invalidateEntriesCache(userId);
+    invalidateEntriesCache(userId);
 
-    if (emotionJobQueued) {
-        console.log(
-            `📨 Emotion analysis job queued for updated entry: ${entryId}`
-        );
+    if (shouldAnalyzeEmotion) {
+        queueEmotionAnalysis(updatedEntry._id, updatedEntry.content);
     }
 
     console.log(
@@ -190,7 +214,7 @@ const deleteEntry = async (entryId, userId) => {
     await entryRepository.deleteById(entryId);
 
     // Entry deleted → invalidate cache
-    await invalidateEntriesCache(userId);
+    invalidateEntriesCache(userId);
 
     console.log(
         `🗑️ Entry deleted successfully: ${entryId}`
